@@ -113,10 +113,13 @@ if [[ -n "$1" ]]; then
     fi
 else
     # Present fzf — search matches on display columns (name + host + user + port)
-    selected=$(printf '%s\n' "${entries[@]}" | \
+    # --expect makes fzf print the pressed key (empty for Enter) on line 1 and
+    # the selected record on line 2. ctrl-o = connect with password only.
+    fzf_out=$(printf '%s\n' "${entries[@]}" | \
         fzf \
             --prompt="SSH> " \
-            --header="Select a server (type to filter by name or host)" \
+            --header=$'Enter: connect  |  Ctrl-O: connect with password (no keys)' \
+            --expect=ctrl-o \
             --height=40% \
             --layout=reverse \
             --with-nth=1 \
@@ -124,11 +127,18 @@ else
             --ansi)
 
     # Cancelled
-    [[ -z "$selected" ]] && exit 0
+    [[ -z "$fzf_out" ]] && exit 0
+    pressed_key="${fzf_out%%$'\n'*}"
+    selected="${fzf_out#*$'\n'}"
+    [[ -z "$selected" || "$selected" == "$fzf_out" ]] && exit 0
+    [[ "$pressed_key" == "ctrl-o" ]] && force_password=1
 fi
 
 # Parse fields from the selected tab-separated record
 IFS=$'\t' read -r _display _name host user port key <<< "$selected"
+
+# Ctrl-O in the picker overrides the entry's key setting: password only
+[[ -n "$force_password" ]] && key="@none"
 
 # Build SSH command
 ssh_args=()

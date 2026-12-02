@@ -31,6 +31,8 @@ Because a bare name is resolved against the live agent, the script no longer `ex
 
 With no `key`, ssh uses normal auth — any agent on `$SSH_AUTH_SOCK` (offering *all* its keys) then a password prompt. A `key` of `-` or `none` means **password-only**: it skips the `@key` fallback *and* passes `-o PubkeyAuthentication=no -o IdentitiesOnly=yes` so ssh offers no keys at all and goes straight to the password prompt. Use this when the agent holds more keys than the server's `MaxAuthTries` (default 6) allows and you want to reach that server by password — it prevents the "Too many authentication failures" error. It shows a 🔓 marker in the picker.
 
+In the interactive picker, pressing **Ctrl-O** instead of Enter connects to the highlighted server password-only (same effect as `key` = `-`), overriding whatever key the entry or `@key` would use. It is implemented with `fzf --expect=ctrl-o`: fzf prints the pressed key on line 1 and the record on line 2. Direct `connect <name>` has no such override.
+
 ## Config format
 
 ```
