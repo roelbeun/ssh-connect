@@ -2,6 +2,7 @@
 # connect — SSH server launcher with fzf fuzzy search
 # Config: ~/.ssh/connect.conf
 # Format: name  host  [user]  [port]  [key]
+# Usage: connect [-p] [name]   (-p = password-only login, no keys offered)
 
 CONFIG="${HOME}/.ssh/connect.conf"
 EXAMPLE_CONFIG='# SSH server list for the `connect` command
@@ -101,6 +102,17 @@ if [[ ${#entries[@]} -eq 0 ]]; then
     exit 1
 fi
 
+# Parse flags: -p / --password forces password-only login (no keys offered)
+force_password=""
+positional=()
+for arg in "$@"; do
+    case "$arg" in
+        -p|--password) force_password=1 ;;
+        *) positional+=("$arg") ;;
+    esac
+done
+set -- "${positional[@]}"
+
 # Direct connect if a name argument is given
 if [[ -n "$1" ]]; then
     selected=$(printf '%s\n' "${entries[@]}" | awk -F'\t' -v name="$1" 'tolower($2) == tolower(name)' | head -1)
@@ -137,7 +149,7 @@ fi
 # Parse fields from the selected tab-separated record
 IFS=$'\t' read -r _display _name host user port key <<< "$selected"
 
-# Ctrl-O in the picker overrides the entry's key setting: password only
+# -p or Ctrl-O in the picker overrides the entry's key setting: password only
 [[ -n "$force_password" ]] && key="@none"
 
 # Build SSH command
